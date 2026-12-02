@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f7fb" id="theme-color" />
+  <script>
+    // Apply the theme before the page paints (no flash): saved choice, else device setting.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("dc_theme"); } catch (e) {}
+      var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.getElementById("theme-color").content = dark ? "#0b0b12" : "#f7f7fb";
+    })();
+  </script>
+  <meta name="description" content="Collect and label handwritten digits (0–9) for a CNN dataset." />
+  <title>Digit Collector — handwritten digit dataset</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="apple-touch-icon" href="/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- Icon set (Lucide, ISC licence) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+      <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></symbol>
+      <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.74"/></symbol>
+      <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+      <symbol id="i-badge" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+      <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#draw" aria-label="Digit Collector home">
+        <img class="logo" src="/logo.svg" alt="" width="38" height="38" />
+        <span class="brand-text">
+          <strong>Digit Collector</strong>
+          <small><span class="live-dot"></span><span class="tagline">Handwritten digit dataset</span><span class="admin-only split-wrap"><span class="tagline">·</span> round <span id="split-badge">…</span></span></small>
+        </span>
+      </a>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <a href="#draw" role="tab" data-tab="draw"><svg class="i"><use href="#i-pencil"/></svg><span>Draw</span></a>
+        <a href="#photo" role="tab" data-tab="photo"><svg class="i"><use href="#i-camera"/></svg><span>Photo</span></a>
+        <a href="#progress" role="tab" data-tab="progress" class="admin-only"><svg class="i"><use href="#i-chart"/></svg><span>Progress</span></a>
+        <a href="#admin" role="tab" data-tab="admin" class="admin-only"><svg class="i"><use href="#i-shield"/></svg><span>Admin</span></a>
+      </nav>
+
+      <div class="top-actions">
+        <button id="theme-btn" class="theme-btn" type="button" aria-label="Switch to dark mode" title="Dark mode">
+          <svg class="i moon"><use href="#i-moon"/></svg>
+          <svg class="i sun"><use href="#i-sun"/></svg>
+        </button>
+        <button id="profile-btn" class="profile-chip" type="button" aria-label="Edit contributor profile">
+          <span class="avatar" id="avatar">?</span>
+          <span class="profile-meta"><span id="profile-name">Set profile</span><small id="profile-hand"></small></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== DRAW ============================== -->
+    <section id="tab-draw" class="panel" role="tabpanel" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Draw digits</h1>
+          <p class="muted">One digit per drawing. Write naturally and change your style between rounds.</p>
+        </div>
+        <div class="segmented" role="radiogroup" aria-label="Prompt mode">
+          <button type="button" class="seg active" data-mode="guided" aria-pressed="true"><svg class="i"><use href="#i-sparkles"/></svg>Guided</button>
+          <button type="button" class="seg" data-mode="free" aria-pressed="false"><svg class="i"><use href="#i-sliders"/></svg>Choose</button>
+        </div>
+      </div>
+
+      <div class="draw-layout">
+        <div class="card canvas-card">
+          <div class="prompt">
+            <div class="prompt-tile" id="prompt-digit" aria-live="polite">–</div>
+            <div class="prompt-text">
+              <span class="eyebrow" id="prompt-hint">Draw this digit</span>
+              <span class="prompt-sub" id="prompt-sub">Fill most of the dashed area</span>
+            </div>
+            <button type="button" class="btn ghost icon-btn" id="skip-btn" title="Skip this digit"><svg class="i"><use href="#i-skip"/></svg><span>Skip</span></button>
+          </div>
+
+          <div class="digit-picker" id="draw-picker" hidden></div>
+
+          <div class="canvas-wrap">
+            <canvas id="pad" aria-label="Drawing area: draw one digit here" role="img"></canvas>
+            <div class="guide-box" aria-hidden="true"></div>
+            <p class="canvas-empty" id="canvas-empty"><svg class="i"><use href="#i-pencil"/></svg>Draw here with your finger, stylus or mouse</p>
+          </div>
+
+          <div class="inks" role="radiogroup" aria-label="Ink colour" id="inks">
+            <span class="inks-label">Ink</span>
+            <button type="button" class="ink active" data-c="#111827" title="Black" aria-label="Black ink" style="--c:#111827"></button>
+            <button type="button" class="ink" data-c="#1d4ed8" title="Blue" aria-label="Blue ink" style="--c:#1d4ed8"></button>
+            <button type="button" class="ink" data-c="#dc2626" title="Red" aria-label="Red ink" style="--c:#dc2626"></button>
+            <button type="button" class="ink" data-c="#15803d" title="Green" aria-label="Green ink" style="--c:#15803d"></button>
+            <button type="button" class="ink" data-c="#7e22ce" title="Purple" aria-label="Purple ink" style="--c:#7e22ce"></button>
+            <button type="button" class="ink" data-c="#ea580c" title="Orange" aria-label="Orange ink" style="--c:#ea580c"></button>
+            <button type="button" class="ink" data-c="#92400e" title="Brown" aria-label="Brown ink" style="--c:#92400e"></button>
+            <button type="button" class="ink" data-c="#6b7280" title="Pencil grey" aria-label="Pencil grey ink" style="--c:#6b7280"></button>
+            <label class="ink custom" title="Custom colour" aria-label="Custom ink colour">
+              <input type="color" id="ink-custom" value="#0ea5e9" />
+            </label>
+          </div>
+
+          <div class="toolbar">
+            <div class="pens" role="radiogroup" aria-label="Pen thickness">
+              <button type="button" class="pen" data-w="10" title="Thin" aria-label="Thin pen"><i style="--s:5px"></i></button>
+              <button type="button" class="pen active" data-w="18" title="Medium" aria-label="Medium pen"><i style="--s:9px"></i></button>
+              <button type="button" class="pen" data-w="28" title="Thick" aria-label="Thick pen"><i style="--s:14px"></i></button>
+            </div>
+            <div class="tool-group">
+              <button type="button" class="btn ghost icon-btn" id="undo-stroke" title="Undo stroke (Ctrl+Z)"><svg class="i"><use href="#i-undo"/></svg><span>Undo</span></button>
+              <button type="button" class="btn ghost icon-btn" id="clear-pad" title="Clear (Esc)"><svg class="i"><use href="#i-eraser"/></svg><span>Clear</span></button>
+            </div>
+          </div>
+
+          <button type="button" class="btn primary block" id="submit-draw" disabled>
+            <svg class="i"><use href="#i-check"/></svg>Save digit <kbd>Enter</kbd>
+          </button>
+        </div>
+
+        <aside class="side">
+          <div class="card">
+            <div class="card-title"><h2>This session</h2><span class="pill" id="sess-rounds-pill"><span id="sess-rounds">0</span> rounds</span></div>
+            <div class="stat-row">
+              <strong id="sess-count">0</strong><span class="muted">digits saved</span>
+            </div>
+            <div class="round-progress" aria-hidden="true"><span id="round-bar"></span></div>
+            <div class="round-dots" id="round-dots" aria-label="Round progress"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><h2>Recent</h2><span class="muted small">28×28 processed</span></div>
+            <ul class="recent" id="recent-list"></ul>
+            <p class="muted small empty-note" id="recent-empty">Saved digits appear here. Hover or tap one and press <svg class="i inline"><use href="#i-x"/></svg> to undo a mistake.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================== PHOTO ============================== -->
+    <section id="tab-photo" class="panel" role="tabpanel" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Digits on paper</h1>
+          <p class="muted">Photograph a sheet, drag a box around each digit, then tap its label.</p>
+        </div>
+        <div class="row">
+          <label class="btn primary">
+            <svg class="i"><use href="#i-camera"/></svg>Take photo
+            <input type="file" id="photo-input" accept="image/*" capture="environment" hidden />
+          </label>
+          <label class="btn ghost">
+            <svg class="i"><use href="#i-image"/></svg>From files
+            <input type="file" id="photo-input-files" accept="image/*" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="card dropzone" id="dropzone">
+        <span class="dz-icon"><svg class="i"><use href="#i-upload"/></svg></span>
+        <p class="dz-title">Drop a photo here</p>
+        <p class="muted small">or use the buttons above</p>
+        <ul class="dz-tips">
+          <li><svg class="i"><use href="#i-check"/></svg>Dark pen on white paper</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Even light, no shadows</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Shot straight from above</li>
+        </ul>
+      </div>
+
+      <div class="photo-work" id="photo-work" hidden>
+        <div class="card photo-stage" id="photo-stage">
+          <canvas id="photo-canvas" aria-label="Photo: drag to select a digit"></canvas>
+        </div>
+        <div class="card photo-side">
+          <div class="crop-preview">
+            <canvas id="crop-preview" width="160" height="160" aria-label="Selected region preview"></canvas>
+            <p class="muted small" id="crop-hint"><svg class="i inline"><use href="#i-crop"/></svg> Drag a box around one digit</p>
+          </div>
+          <div>
+            <p class="label-title">Label this crop <span class="muted small">keys 0–9</span></p>
+            <div class="digit-picker always" id="photo-picker"></div>
+          </div>
+          <label>Writing tool
+            <select id="tool-select">
+              <option value="">Not specified</option>
+              <option>pen</option><option>pencil</option><option>marker</option><option>felt-tip</option>
+            </select>
+          </label>
+          <div class="photo-foot">
+            <span class="pill" id="photo-count">0 saved</span>
+            <button type="button" class="btn ghost icon-btn" id="photo-reset"><svg class="i"><use href="#i-refresh"/></svg><span>New photo</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== PROGRESS ============================== -->
+    <section id="tab-progress" class="panel" role="tabpanel" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Dataset progress</h1>
+          <p class="muted">Live totals from everyone collecting. Help the digits with the fewest images!</p>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <div class="card-title wrap">
+          <h2>Images per class</h2>
+          <div class="segmented admin-only" id="split-switch" role="radiogroup" aria-label="Split"></div>
+        </div>
+        <div class="bars" id="bars" role="img" aria-label="Bar chart of images per digit"></div>
+        <p class="note" id="target-note"></p>
+      </div>
+    </section>
+
+    <!-- ============================== ADMIN ============================== -->
+    <section id="tab-admin" class="panel" role="tabpanel" hidden>
+      <div id="admin-area">
+        <div class="page-head">
+          <div>
+            <h1>Admin</h1>
+            <p class="muted">Configure rounds, review labels and export the dataset.</p>
+          </div>
+          <button class="btn ghost icon-btn" id="logout-btn"><svg class="i"><use href="#i-logout"/></svg><span>Sign out</span></button>
+        </div>
+
+        <div class="admin-grid">
+          <div class="card">
+            <div class="card-title"><h2><svg class="i"><use href="#i-sliders"/></svg>Collection settings</h2></div>
+            <form id="settings-form" class="form-grid">
+              <label>Active round
+                <select id="set-split">
+                  <option value="train">train: main dataset</option>
+                  <option value="test1">test1: first new test set</option>
+                  <option value="test2">test2: second test set (after retraining)</option>
+                </select>
+              </label>
+              <label>Target per class <input id="set-target" type="number" min="1" max="10000" required /></label>
+              <button class="btn primary" type="submit"><svg class="i"><use href="#i-check"/></svg>Save settings</button>
+            </form>
+            <p class="note">New submissions are tagged with the active round. Switch to <b>test2</b> when you collect the second test set.</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><h2><svg class="i"><use href="#i-download"/></svg>Export dataset</h2></div>
+            <form id="export-form" class="form-grid">
+              <label>Split
+                <select id="exp-split">
+                  <option value="all">all (train / test1 / test2 folders)</option>
+                  <option value="train">train</option><option value="test1">test1</option><option value="test2">test2</option>
+                </select>
+              </label>
+              <label>Images
+                <select id="exp-kind">
+                  <option value="processed">processed 28×28 (MNIST-style)</option>
+                  <option value="raw">raw (original grayscale)</option>
+                  <option value="both">both</option>
+                </select>
+              </label>
+              <button class="btn primary" type="submit" id="export-btn"><svg class="i"><use href="#i-download"/></svg><span>Download ZIP</span></button>
+            </form>
+            <p class="note">Layout <code>dataset/&lt;digit&gt;/*.png</code> + <code>metadata.csv</code>, ready for <code>image_dataset_from_directory</code>.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title wrap">
+            <h2>Review &amp; verify <span class="pill" id="gal-total"></span></h2>
+            <div class="filters">
+              <select id="f-split" aria-label="Filter split"><option value="">All splits</option><option>train</option><option>test1</option><option>test2</option></select>
+              <select id="f-label" aria-label="Filter digit"><option value="">All digits</option></select>
+              <select id="f-verified" aria-label="Filter verification"><option value="">Any status</option><option value="false">Unverified</option><option value="true">Verified</option></select>
+              <select id="f-contrib" aria-label="Filter contributor"><option value="">All contributors</option></select>
+              <label class="switch"><input type="checkbox" id="f-raw" /><span class="track"></span>Raw</label>
+            </div>
+          </div>
+          <div class="bulk">
+            <button class="btn ghost icon-btn sm" id="verify-page"><svg class="i"><use href="#i-badge"/></svg><span>Verify page</span></button>
+            <span class="muted small">Click an image to toggle verified. Change its label or split with the selectors.</span>
+          </div>
+          <div class="gallery" id="gallery"></div>
+          <div class="pager">
+            <button class="btn ghost icon-btn sm" id="prev-page" aria-label="Previous page"><svg class="i"><use href="#i-left"/></svg></button>
+            <span id="page-info" class="muted small"></span>
+            <button class="btn ghost icon-btn sm" id="next-page" aria-label="Next page"><svg class="i"><use href="#i-right"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Images are collected for a course deep-learning dataset (CNN digit recognition). Only your pseudonym, writing hand and gender are recorded.</p>
+    <p class="contributor-only"><button type="button" class="link-btn" id="leader-link"><svg class="i inline"><use href="#i-lock"/></svg> Group leader? Sign in</button></p>
+  </footer>
+
+  <!-- Group leader sign-in (only leaders need this; everyone else can ignore it) -->
+  <dialog id="leader-dialog" aria-labelledby="leader-title">
+    <form id="login-form">
+      <div class="dialog-head">
+        <span class="login-icon"><svg class="i"><use href="#i-lock"/></svg></span>
+        <div>
+          <h2 id="leader-title">Group leader sign in</h2>
+          <p class="muted small">Only for group leaders. If you're here to write digits, just close this.</p>
+        </div>
+      </div>
+      <label>Leader password
+        <input type="password" id="admin-token" placeholder="Password shared by your group" autocomplete="current-password" required />
+      </label>
+      <p class="form-error" id="login-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="leader-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Profile dialog -->
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <form method="dialog" id="profile-form">
+      <div class="dialog-head">
+        <span class="login-icon"><svg class="i"><use href="#i-pencil"/></svg></span>
+        <div>
+          <h2 id="profile-title">Who's writing?</h2>
+          <p class="muted small">Used for the dataset report (writer diversity, handedness, gender).</p>
+        </div>
+      </div>
+      <label>Name or pseudonym <input id="p-name" maxlength="60" placeholder="e.g. Writer A" /></label>
+      <fieldset class="hand-pick">
+        <legend>Writing hand <span class="req">required</span></legend>
+        <label class="hand-opt">
+          <input type="radio" name="hand" value="left" required />
+          <span><svg class="i flip"><use href="#i-hand"/></svg>Left hand</span>
+        </label>
+        <label class="hand-opt">
+          <input type="radio" name="hand" value="right" required />
+          <span><svg class="i"><use href="#i-hand"/></svg>Right hand</span>
+        </label>
+      </fieldset>
+      <fieldset class="hand-pick">
+        <legend>Gender <span class="req">required</span></legend>
+        <label class="hand-opt">
+          <input type="radio" name="gender" value="male" required />
+          <span class="text-only">Male</span>
+        </label>
+        <label class="hand-opt">
+          <input type="radio" name="gender" value="female" required />
+          <span class="text-only">Female</span>
+        </label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="p-consent" required /> I agree that my handwritten digits are used for this course dataset.</label>
+      <button class="btn primary block" value="save" type="submit">Start collecting</button>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

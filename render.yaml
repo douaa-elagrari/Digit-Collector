@@ -1,0 +1,16 @@
+# One-click deploy on Render: New + > Blueprint > select this repo.
+services:
+  - type: web
+    name: digit-collector
+    runtime: docker
+    plan: starter          # a persistent disk requires a paid instance
+    healthCheckPath: /api/health
+    envVars:
+      - key: ADMIN_TOKEN
+        generateValue: true   # copy it from the Render dashboard > Environment
+      - key: DATA_DIR
+        value: /data
+    disk:
+      name: digit-data
+      mountPath: /data
+      sizeGB: 1
