@@ -101,29 +101,19 @@
           <h1>Draw digits</h1>
           <p class="muted">One digit per drawing. Write naturally and change your style between rounds.</p>
         </div>
-        <div class="segmented" role="radiogroup" aria-label="Prompt mode">
-          <button type="button" class="seg active" data-mode="guided" aria-pressed="true"><svg class="i"><use href="#i-sparkles"/></svg>Guided</button>
-          <button type="button" class="seg" data-mode="free" aria-pressed="false"><svg class="i"><use href="#i-sliders"/></svg>Choose</button>
-        </div>
       </div>
 
       <div class="draw-layout">
         <div class="card canvas-card">
-          <div class="prompt">
-            <div class="prompt-tile" id="prompt-digit" aria-live="polite">–</div>
-            <div class="prompt-text">
-              <span class="eyebrow" id="prompt-hint">Draw this digit</span>
-              <span class="prompt-sub" id="prompt-sub">Fill most of the dashed area</span>
-            </div>
-            <button type="button" class="btn ghost icon-btn" id="skip-btn" title="Skip this digit"><svg class="i"><use href="#i-skip"/></svg><span>Skip</span></button>
+          <div class="prompt" aria-live="polite">
+            <span class="prompt-label" id="prompt-hint">Draw</span>
+            <span class="prompt-tile" id="prompt-digit">0</span>
           </div>
 
-          <div class="digit-picker" id="draw-picker" hidden></div>
 
           <div class="canvas-wrap">
             <canvas id="pad" aria-label="Drawing area: draw one digit here" role="img"></canvas>
-            <div class="guide-box" aria-hidden="true"></div>
-            <p class="canvas-empty" id="canvas-empty"><svg class="i"><use href="#i-pencil"/></svg>Draw here with your finger, stylus or mouse</p>
+            <p class="canvas-empty" id="canvas-empty"><svg class="i"><use href="#i-pencil"/></svg><span id="canvas-empty-text">Draw here with your finger, stylus or mouse</span></p>
           </div>
 
           <div class="inks" role="radiogroup" aria-label="Ink colour" id="inks">

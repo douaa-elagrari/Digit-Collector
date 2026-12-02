@@ -73,14 +73,6 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
 
-  const shuffle = (a) => {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-
   const canvasToBlob = (c) => new Promise((res, rej) =>
     c.toBlob((b) => (b ? res(b) : rej(new Error("Could not encode image."))), "image/png"));
 
@@ -325,29 +317,26 @@
     return colours.size === 1 ? [...colours][0] : "mixed";
   };
 
-  // ---- guided / free label selection
-  let mode = "guided";
-  let queue = shuffle([...Array(10).keys()]);
+  // ---- digit to draw: always guided, 0 → 9, then starts again at 0
+  const DIGITS = [...Array(10).keys()];
+  let queue = [...DIGITS];
   const doneInRound = new Set();
-  let freeLabel = null;
 
-  const currentLabel = () => (mode === "guided" ? queue[0] : freeLabel);
+  const currentLabel = () => queue[0];
 
   function renderPrompt() {
     const d = currentLabel();
     const el = $("#prompt-digit");
     el.textContent = d ?? "?";
+    el.hidden = d == null;
     el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
-    $("#prompt-hint").textContent = d == null ? "Pick a digit below" : "Draw this digit";
-    $("#prompt-sub").textContent = mode === "guided"
-      ? `${doneInRound.size} of 10 done in this round`
-      : (d == null ? "Then draw it in the box" : "Pick another digit any time (keys 0–9)");
+    $("#prompt-hint").textContent = d == null ? "Pick a digit below" : "Draw";
+    $("#canvas-empty-text").replaceChildren(...(d == null
+      ? ["Pick a digit first"]
+      : ["Draw a ", h("strong", {}, String(d)), " here"]));
     $("#round-bar").style.width = `${doneInRound.size * 10}%`;
-    $("#skip-btn").hidden = mode !== "guided";
-    $("#draw-picker").hidden = mode !== "free";
-    $$("#draw-picker button").forEach((b) => b.classList.toggle("active", Number(b.dataset.d) === freeLabel));
     $("#round-dots").replaceChildren(...[...Array(10).keys()].map((i) =>
-      h("span", { class: doneInRound.has(i) ? "done" : (mode === "guided" && i === d ? "current" : "") }, i)));
+      h("span", { class: doneInRound.has(i) ? "done" : (i === d ? "current" : "") }, i)));
     $("#sess-rounds").textContent = state.rounds;
     redraw();
   }
@@ -356,22 +345,6 @@
     container.replaceChildren(...[...Array(10).keys()].map((i) =>
       h("button", { type: "button", dataset: { d: i }, "aria-label": `Digit ${i}`, onclick: () => onPick(i) }, i)));
   }
-  buildPicker($("#draw-picker"), (d) => { freeLabel = d; renderPrompt(); });
-
-  $$(".seg[data-mode]").forEach((b) => b.addEventListener("click", () => {
-    mode = b.dataset.mode;
-    $$(".seg[data-mode]").forEach((x) => {
-      x.classList.toggle("active", x === b);
-      x.setAttribute("aria-pressed", String(x === b));
-    });
-    renderPrompt();
-  }));
-
-  $("#skip-btn").addEventListener("click", () => {
-    queue.push(queue.shift());
-    clearPad();
-    renderPrompt();
-  });
 
   function advanceGuided(label) {
     doneInRound.add(label);
@@ -379,7 +352,7 @@
     if (queue.length === 0) {
       state.rounds++;
       doneInRound.clear();
-      queue = shuffle([...Array(10).keys()]);
+      queue = [...DIGITS];
       toast(`Round ${state.rounds} complete: all 10 digits saved`, "ok", 3200, "sparkles");
     }
   }
@@ -406,7 +379,7 @@
     try {
       const blob = await exportDrawing();
       await uploadSample(blob, label, "draw", { ink: drawingInk() });
-      if (mode === "guided") advanceGuided(label);
+      advanceGuided(label);
       clearPad();
       renderPrompt();
     } catch (e) {
@@ -871,7 +844,6 @@
       if (e.key === "Enter") { e.preventDefault(); submitDrawing(); }
       else if (e.key === "Escape") clearPad();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); strokes.pop(); redraw(); }
-      else if (mode === "free" && /^[0-9]$/.test(e.key)) { freeLabel = Number(e.key); renderPrompt(); }
     } else if (activeTab === "photo" && /^[0-9]$/.test(e.key) && photo.sel) {
       savePhotoCrop(Number(e.key));
     }
