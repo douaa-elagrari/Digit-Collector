@@ -1,4 +1,4 @@
-# Digit Collector ✏️
+# Digit Collector 
 
 A responsive web app for collecting a **handwritten digit dataset (0–9)** for the
 CNN lab (Part II). Group members draw digits on a phone, tablet or laptop, or
